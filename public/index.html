@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevOps Task Manager</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: Arial, sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+  margin: 0;
+}
+header {
+  background: #1e293b;
+  padding: 25px;
+  text-align: center;
+  border-bottom: 2px solid #38bdf8;
+}
+header h1 { color: #38bdf8; margin: 0; }
+main { max-width: 900px; margin: 35px auto; padding: 20px; }
+.card {
+  background: #1e293b;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  text-align: center;
+}
+.stats strong { display: block; font-size: 28px; color: #38bdf8; }
+form { display: flex; gap: 10px; }
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  background: #0f172a;
+  color: white;
+}
+button {
+  border: none;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #0284c7;
+  color: white;
+}
+.delete { background: #dc2626; }
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 0;
+  border-bottom: 1px solid #334155;
+}
+.task span { flex: 1; overflow-wrap: anywhere; }
+.completed { text-decoration: line-through; color: #94a3b8; }
+#status { color: #4ade80; }
+footer { text-align: center; color: #94a3b8; padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DevOps Task Manager</h1>
+  <p>ITLA | Proyecto Final DevOps</p>
+</header>
+
+<main>
+  <div class="card">
+    <h2>Estado del sistema</h2>
+    <p id="status">Verificando servidor...</p>
+    <div class="stats">
+      <div><strong id="total">0</strong>Tareas</div>
+      <div><strong id="requests">0</strong>Solicitudes</div>
+      <div><strong id="errors">0</strong>Errores</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Nueva tarea</h2>
+    <form id="form">
+      <input id="titulo" maxlength="200" placeholder="Escribe una tarea..." required>
+      <button type="submit">Agregar</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Lista de tareas</h2>
+    <div id="tasks"></div>
+  </div>
+</main>
+
+<footer>Node.js | SQLite | Docker | GitHub Actions | Prometheus</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+async function api(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+
+async function actualizar() {
+  try {
+    const tareas = await api('/api/tareas');
+    const metricas = await api('/metrics');
+
+    $('status').textContent = 'Servidor operativo';
+    $('status').style.color = '#4ade80';
+    $('total').textContent = metricas.tareas;
+    $('requests').textContent = metricas.solicitudes;
+    $('errors').textContent = metricas.errores;
+    $('tasks').replaceChildren();
+
+    for (const tarea of tareas) {
+      const row = document.createElement('div');
+      row.className = 'task';
+
+      const title = document.createElement('span');
+      title.textContent = tarea.titulo;
+      if (tarea.completada) title.className = 'completed';
+
+      const toggle = document.createElement('button');
+      toggle.textContent = tarea.completada ? 'Reabrir' : 'Completar';
+      toggle.onclick = () => modificar(tarea.id, 'PATCH');
+
+      const remove = document.createElement('button');
+      remove.textContent = 'Eliminar';
+      remove.className = 'delete';
+      remove.onclick = () => modificar(tarea.id, 'DELETE');
+
+      row.append(title, toggle, remove);
+      $('tasks').append(row);
+    }
+  } catch (error) {
+    $('status').textContent = 'API no disponible';
+    $('status').style.color = '#f87171';
+  }
+}
+
+async function modificar(id, method) {
+  try {
+    await api('/api/tareas/' + id, { method });
+    await actualizar();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+$('form').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  try {
+    await api('/api/tareas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ titulo: $('titulo').value })
+    });
+
+    $('titulo').value = '';
+    await actualizar();
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+actualizar();
+setInterval(actualizar, 10000);
+</script>
+</body>
+</html>

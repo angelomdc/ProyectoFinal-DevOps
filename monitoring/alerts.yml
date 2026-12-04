@@ -1,0 +1,20 @@
+groups:
+  - name: devops-alerts
+    rules:
+      - alert: ApplicationDown
+        expr: up{job="devops-app"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aplicacion no disponible"
+          description: "El servidor no responde a Prometheus."
+
+      - alert: ApplicationErrors
+        expr: increase(http_errors_total[1m]) > 0
+        for: 5s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Errores internos detectados"
+          description: "La aplicacion ha registrado errores HTTP 500."
