@@ -44,7 +44,7 @@ jobs:
       - name: Verificar contenedor
         run: |
           docker run -d --name devops-test -p 3000:3000 devops-app:test
-          curl --fail --retry 15 --retry-delay 2 --retry-connrefused http://localhost:3000/health
+          curl --fail --retry 20 --retry-delay 3 --retry-all-errors --max-time 10 http://127.0.0.1:3000/health
 
       - name: Mostrar logs del contenedor
         if: always()
