@@ -87,10 +87,26 @@ jobs:
           docker push "$IMAGE:latest"
           docker push "$IMAGE:${GITHUB_SHA}"
 
-  deploy-pages:
-    name: Despliegue a GitHub Pages
+  prepare-pages:
+    name: Preparar artefacto Pages
     needs: publish-image
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v5
+
+      - name: Subir artefacto
+        uses: actions/upload-pages-artifact@v4
+        with:
+          name: github-pages
+          path: public
+
+  deploy-pages:
+    name: Despliegue a GitHub Pages
+    needs: prepare-pages
     runs-on: ubuntu-latest
 
     permissions:
@@ -103,13 +119,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-
-      - id: deployment
+      - name: Desplegar frontend
+        id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages
